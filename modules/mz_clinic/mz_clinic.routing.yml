@@ -152,3 +152,15 @@ praticien.collection:
     _controller: '\Drupal\mz_clinic\Controller\PraticienAdminController::listPraticiens'
   requirements:
     _permission: 'administer clinic practitioners'
+
+mz_clinic.statistiques:
+  path: "/api/clinic/statistiques/{type}"
+  defaults:
+    _controller: '\Drupal\mz_clinic\Controller\StatistiquesController::get'
+    _title: "Statistiques des ventes et de la fréquentation"
+  methods: [GET]
+  requirements:
+    _access: "TRUE"
+    type: "services|produits|frequentation"
+  options:
+    no_cache: TRUE

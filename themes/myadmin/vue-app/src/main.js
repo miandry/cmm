@@ -43,6 +43,7 @@ import MenuSettings from "./pages/MenuSettings.vue";
 import DashboardSettings from "./pages/DashboardSettings.vue";
 import ArticleReports from "./pages/ArticleReports.vue";
 import QueueList from "./pages/QueueList.vue";
+import Statistiques from "./pages/Statistiques.vue";
 
 blockZoom();
 
@@ -310,6 +311,31 @@ const routes = [
     meta: {
       roles: ["caissier", "gerant", "webmaster", "administrator"],
     },
+  },
+  {
+    path: "/statistiques",
+    redirect: "/statistiques/services",
+  },
+  {
+    path: "/statistiques/services",
+    name: "statistiques-services",
+    component: Statistiques,
+    props: { type: "services" },
+    meta: { roles: ["gerant", "webmaster", "administrator"] },
+  },
+  {
+    path: "/statistiques/produits",
+    name: "statistiques-produits",
+    component: Statistiques,
+    props: { type: "produits" },
+    meta: { roles: ["gerant", "webmaster", "administrator"] },
+  },
+  {
+    path: "/statistiques/frequentation",
+    name: "statistiques-frequentation",
+    component: Statistiques,
+    props: { type: "frequentation" },
+    meta: { roles: ["gerant", "webmaster", "administrator"] },
   },
 ];
 
