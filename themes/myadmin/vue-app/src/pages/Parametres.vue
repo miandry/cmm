@@ -50,6 +50,12 @@ export default {
           description: "Nom du cabinet, adresse, contact et NIF affichés sur les factures.",
           icon: "fas fa-file-invoice",
         },
+        {
+          path: "/parametres/prix",
+          title: "Prix de vente",
+          description: "Pourcentage du prix d'achat pour les prix de vente interne et externe.",
+          icon: "fas fa-percent",
+        },
       ];
     },
   },

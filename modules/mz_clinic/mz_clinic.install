@@ -438,3 +438,17 @@ function mz_clinic_update_9016(): void {
     'field.field.node.consultations.field_services',
   ]);
 }
+
+/**
+ * Create stock pricing margins config and its Vue settings page alias.
+ */
+function mz_clinic_update_9017(): void {
+  _mz_clinic_create_vue_page('Paramètres prix de vente', '/parametres/prix');
+
+  $config = \Drupal::configFactory()->getEditable('mz_clinic.stock_pricing');
+  if ($config->isNew()) {
+    $config->set('marge_interne', 50);
+    $config->set('marge_externe', 35);
+    $config->save();
+  }
+}

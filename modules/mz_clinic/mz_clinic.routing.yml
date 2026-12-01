@@ -97,6 +97,28 @@ mz_clinic.dashboard_settings_save:
   options:
     no_cache: TRUE
 
+mz_clinic.stock_pricing_get:
+  path: "/api/clinic/stock-pricing"
+  defaults:
+    _controller: '\Drupal\mz_clinic\Controller\ClinicController::getStockPricing'
+    _title: "Get stock pricing margins"
+  methods: [GET]
+  requirements:
+    _access: "TRUE"
+  options:
+    no_cache: TRUE
+
+mz_clinic.stock_pricing_save:
+  path: "/api/clinic/stock-pricing"
+  defaults:
+    _controller: '\Drupal\mz_clinic\Controller\ClinicController::saveStockPricing'
+    _title: "Save stock pricing margins"
+  methods: [POST]
+  requirements:
+    _access: "TRUE"
+  options:
+    no_cache: TRUE
+
 service.add:
   path: '/admin/clinic/service/add'
   defaults:

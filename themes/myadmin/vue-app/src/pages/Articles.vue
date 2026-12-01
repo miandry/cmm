@@ -77,6 +77,8 @@
                             <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Prix unitaire</th>
                             <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Prix de vente</th>
+                            <th class="hidden px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Catégorie</th>
                             <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Type pack</th>
@@ -90,7 +92,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-200">
                         <tr v-if="!loader && !articleStore.articles.rows.length">
-                            <td colspan="8" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="9" class="px-6 py-12 text-center text-gray-500">
                                 Aucun produit trouvé.
                             </td>
                         </tr>
@@ -116,10 +118,20 @@
                                     {{ article.field_quantite_stock ?? 0 }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
-                                {{ formatPrice(article.field_prix_unitaire) }}
+                            <td class="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">
+                                {{ formatPrice(article.field_prix_d_achat) }}
                             </td>
-                            <td class="px-6 py-4 text-sm text-gray-600">
+                            <td class="px-6 py-4 text-sm whitespace-nowrap">
+                                <div class="font-medium text-gray-900">
+                                    <span class="text-xs text-gray-400 font-normal">Interne :</span>
+                                    {{ formatPrice(article.field_prix_unitaire) }}
+                                </div>
+                                <div class="text-gray-600">
+                                    <span class="text-xs text-gray-400">Externe :</span>
+                                    {{ formatPrice(article.field_prix_de_vente_externe) }}
+                                </div>
+                            </td>
+                            <td class="hidden px-6 py-4 text-sm text-gray-600">
                                 {{ getTaxonomyLabel(article.field_categorie, articleStore.categories.rows) }}
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-600">
@@ -213,6 +225,8 @@ export default {
                 'title',
                 'status',
                 'field_prix_unitaire',
+                'field_prix_de_vente_externe',
+                'field_prix_d_achat',
                 'field_quantite_stock',
                 'field_nombre_par_unite',
                 'field_categorie',
