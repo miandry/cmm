@@ -259,6 +259,38 @@ document.addEventListener('touchend', function (event) {
         icon: "fas fa-users",
         roles: ["gerant", "webmaster", "administrator"]
       },
+      {
+        id: 12,
+        key: "statistiques",
+        name: "Statistiques",
+        path: "#",
+        icon: "fas fa-chart-pie",
+        isDropdown: true,
+        dropdownItems: [
+          {
+            key: "statistiques_services",
+            name: "Par service vendu",
+            path: "/statistiques/services",
+            icon: "fas fa-stethoscope",
+            roles: ["gerant", "webmaster", "administrator"]
+          },
+          {
+            key: "statistiques_produits",
+            name: "Par produit vendu",
+            path: "/statistiques/produits",
+            icon: "fas fa-pills",
+            roles: ["gerant", "webmaster", "administrator"]
+          },
+          {
+            key: "statistiques_frequentation",
+            name: "Fréquentation",
+            path: "/statistiques/frequentation",
+            icon: "fas fa-users",
+            roles: ["gerant", "webmaster", "administrator"]
+          }
+        ],
+        roles: ["gerant", "webmaster", "administrator"]
+      },
       // { 
       //   id: 7,
       //   name: "Assistant IA",
