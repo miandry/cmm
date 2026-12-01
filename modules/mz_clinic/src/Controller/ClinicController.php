@@ -734,6 +734,10 @@ class ClinicController extends ControllerBase
             'patients' => 'Patients',
             'stocks' => 'Stocks',
             'articles' => 'Produits',
+            'statistiques' => 'Statistiques',
+            'statistiques_services' => 'Statistiques > Par service vendu',
+            'statistiques_produits' => 'Statistiques > Par produit vendu',
+            'statistiques_frequentation' => 'Statistiques > Fréquentation',
         ];
     }
 
