@@ -6,10 +6,10 @@
         <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ current.title }}</h1>
         <p class="text-sm sm:text-base text-gray-600">{{ current.subtitle }}</p>
       </div>
-      <button @click="exportCsv" :disabled="loading || !rows.length"
+      <button @click="exportExcel" :disabled="loading || !rows.length"
         class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 flex items-center justify-center gap-2 text-sm disabled:opacity-50">
-        <i class="fas fa-file-csv"></i>
-        Exporter CSV
+        <i class="fas fa-file-excel text-green-600"></i>
+        Exporter Excel
       </button>
     </div>
 
@@ -134,6 +134,7 @@ import {
   LinearScale,
 } from "chart.js";
 import { Bar } from "vue-chartjs";
+import writeXlsxFile from "write-excel-file";
 import { getStatistiques } from "../services/statistiques.js";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -383,28 +384,54 @@ export default {
       },
     }));
 
-    const exportCsv = () => {
-      const cols = columns.value;
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const lines = [cols.map((c) => esc(c.label)).join(";")];
-      displayedRows.value.forEach((r, i) => {
-        lines.push(
-          cols
-            .map((c) => {
-              if (c.key === "rang") return i + 1;
-              if (c.key === "part") return esc(c.format(null, r, i));
-              if (c.key === "jour") return r.jour;
-              return typeof r[c.key] === "number" ? r[c.key] : esc(r[c.key]);
-            })
-            .join(";"),
-        );
+    const exportExcel = async () => {
+      const bold = (value, extra = {}) => ({ value, fontWeight: "bold", ...extra });
+      const n = (value, extra = {}) => ({ value: Number(value) || 0, type: Number, format: "#,##0", ...extra });
+      const t = (value, extra = {}) => ({ value: value == null ? "" : String(value), type: String, ...extra });
+      const data = [];
+      let widths = [];
+
+      data.push([bold(current.value.title)]);
+      data.push([t(`Période : du ${frDate(from.value)} au ${frDate(to.value)}`)]);
+      data.push([]);
+
+      if (props.type === "frequentation") {
+        widths = [{ width: 18 }, { width: 26 }, { width: 16 }, { width: 18 }];
+        data.push([bold("Jour"), bold("Passages (file d'attente)"), bold("Ventes payées"), bold("Clients distincts")]);
+        displayedRows.value.forEach((r) => {
+          data.push([
+            { value: new Date(r.jour + "T00:00:00Z"), type: Date, format: "dd/mm/yyyy" },
+            n(r.passages),
+            n(r.ventes),
+            n(r.clients),
+          ]);
+        });
+        const tt = totaux.value;
+        data.push([bold("Total"), n(tt.passages, { fontWeight: "bold" }), n(tt.ventes, { fontWeight: "bold" }), n(tt.clients, { fontWeight: "bold" })]);
+      } else {
+        const label = props.type === "services" ? "Service" : "Produit";
+        const total = totaux.value.montant || 0;
+        widths = [{ width: 6 }, { width: 40 }, { width: 12 }, { width: 10 }, { width: 16 }, { width: 10 }];
+        data.push([bold("#"), bold(label), bold("Quantité"), bold("Ventes"), bold("Montant (Ar)"), bold("Part")]);
+        displayedRows.value.forEach((r, i) => {
+          data.push([
+            n(i + 1),
+            t(r.nom),
+            n(r.quantite),
+            n(r.commandes),
+            n(r.montant),
+            { value: total ? r.montant / total : 0, type: Number, format: "0.0%" },
+          ]);
+        });
+        const tt = totaux.value;
+        data.push([null, bold("Total"), n(tt.quantite, { fontWeight: "bold" }), null, n(tt.montant, { fontWeight: "bold" }), null]);
+      }
+
+      await writeXlsxFile(data, {
+        columns: widths,
+        sheet: "Statistiques",
+        fileName: `statistiques-${props.type}-${from.value}_${to.value}.xlsx`,
       });
-      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `statistiques-${props.type}-${from.value}_${to.value}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
     };
 
     watch(
@@ -444,7 +471,7 @@ export default {
       applyPreset,
       onCustomDate,
       sortBy,
-      exportCsv,
+      exportExcel,
     };
   },
 };
