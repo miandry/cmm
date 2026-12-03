@@ -43,3 +43,14 @@ mz_clinic.dashboard_settings:
       label: 'Disabled dashboard widget keys'
       sequence:
         type: string
+
+mz_clinic.stock_pricing:
+  type: config_object
+  label: 'Stock pricing margins'
+  mapping:
+    marge_interne:
+      type: float
+      label: 'Internal sale margin (% of purchase price)'
+    marge_externe:
+      type: float
+      label: 'External sale margin (% of purchase price)'

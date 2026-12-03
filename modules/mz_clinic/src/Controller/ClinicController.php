@@ -646,6 +646,84 @@ class ClinicController extends ControllerBase
     }
 
     /**
+     * Returns stock pricing margins (% added to the purchase price).
+     */
+    public function getStockPricing(Request $request)
+    {
+        $user = $this->authenticateApiUser($request);
+        if (!$user) {
+            return $this->unauthorizedResponse();
+        }
+
+        return new JsonResponse([
+            'status' => TRUE,
+            'data' => $this->getStockPricingData(),
+        ], 200);
+    }
+
+    /**
+     * Saves stock pricing margins (Gérant / admin only).
+     */
+    public function saveStockPricing(Request $request)
+    {
+        $user = $this->authenticateApiUser($request);
+        if (!$user) {
+            return $this->unauthorizedResponse();
+        }
+
+        if (!$this->canManageInvoiceHeader($user)) {
+            return new JsonResponse([
+                'message' => 'Accès refusé. Rôle Gérant ou administrateur requis.',
+                'status' => 'error',
+            ], 403);
+        }
+
+        $data = json_decode((string) $request->getContent(), TRUE);
+        if (!is_array($data)) {
+            return new JsonResponse([
+                'message' => 'Format JSON invalide',
+                'status' => 'error',
+            ], 400);
+        }
+
+        $config = \Drupal::configFactory()->getEditable('mz_clinic.stock_pricing');
+        foreach (['marge_interne', 'marge_externe'] as $key) {
+            if (!array_key_exists($key, $data)) {
+                continue;
+            }
+            if (!is_numeric($data[$key]) || (float) $data[$key] < 0) {
+                return new JsonResponse([
+                    'message' => 'Les pourcentages doivent être des nombres positifs.',
+                    'status' => 'error',
+                ], 400);
+            }
+            $config->set($key, (float) $data[$key]);
+        }
+        $config->save();
+
+        return new JsonResponse([
+            'status' => TRUE,
+            'message' => 'Pourcentages de prix enregistrés.',
+            'data' => $this->getStockPricingData(),
+        ], 200);
+    }
+
+    /**
+     * Stock pricing margins merged with defaults (interne 50%, externe 35%).
+     */
+    protected function getStockPricingData(): array
+    {
+        $defaults = ['marge_interne' => 50, 'marge_externe' => 35];
+        $config = $this->config('mz_clinic.stock_pricing');
+        $data = [];
+        foreach ($defaults as $key => $default) {
+            $value = $config->get($key);
+            $data[$key] = is_numeric($value) ? (float) $value : $default;
+        }
+        return $data;
+    }
+
+    /**
      * Returns menu visibility settings.
      */
     public function getMenuSettings(Request $request)

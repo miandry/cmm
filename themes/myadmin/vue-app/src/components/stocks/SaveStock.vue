@@ -96,10 +96,10 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-2">
-                        <div class="hidden">
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Prix unitaire (Ar)<span
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Prix d'achat unitaire (Ar)<span
                                     class="text-red-500"> *</span></label>
-                            <input type="number" v-model="form.field_prix_d_achat" min="1"
+                            <input type="number" v-model="form.field_prix_d_achat" min="1" @input="applyPricing"
                                 class="w-full px-3 py-2 border border-gray-300 !rounded-button focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
                                 placeholder="0">
                             <p v-if="errors.field_prix_d_achat" class="text-red-500 text-xs">Veuillez ajouter un prix
@@ -119,13 +119,21 @@
                             </div>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Prix de vente (Ar)<span
-                                    class="text-red-500"> *</span></label>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Prix de vente interne (Ar)<span
+                                    class="text-red-500"> *</span>
+                                <span class="text-xs text-gray-400 font-normal">(+{{ pricing.marge_interne }}%)</span></label>
                             <input type="number" v-model="form.field_prix_unitaire" min="1"
                                 class="w-full px-3 py-2 border border-gray-300 !rounded-button focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
                                 placeholder="0">
                             <p v-if="errors.field_prix_unitaire" class="text-red-500 text-xs">Veuillez ajouter un prix
                                 valide</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Prix de vente externe (Ar)
+                                <span class="text-xs text-gray-400 font-normal">(+{{ pricing.marge_externe }}%)</span></label>
+                            <input type="number" v-model="form.field_prix_de_vente_externe" min="0"
+                                class="w-full px-3 py-2 border border-gray-300 !rounded-button focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                                placeholder="0">
                         </div>
                     </div>
 
@@ -162,11 +170,12 @@
 </template>
 
 <script>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useArticleStore, useStockStore } from '../../stores/index.js';
 import PageLoader from '../PageLoader.vue';
 import plugin, { toast } from 'vue-sonner';
 import { debounce } from 'lodash';
+import { applyMargin, defaultStockPricing, getStockPricing } from '../../services/stockPricing.js';
 
 export default {
     name: "SaveStock",
@@ -202,10 +211,30 @@ export default {
             status: 1,
             field_prix_d_achat: "",
             field_prix_unitaire: "",
+            field_prix_de_vente_externe: "",
             field_quantite: 0,
             field_quantite_unitaire: 0,
             field_date: "",
         })
+
+        // Pourcentages (Paramètres > Prix de vente) appliqués au prix d'achat
+        const pricing = reactive({ ...defaultStockPricing });
+        onMounted(async () => {
+            try {
+                const response = await getStockPricing();
+                if (response.data?.status && response.data?.data) {
+                    Object.assign(pricing, response.data.data);
+                }
+            } catch (error) {
+                console.error("Impossible de charger les pourcentages de prix", error);
+            }
+        });
+
+        // Remplit les prix de vente quand on saisit le prix d'achat (restent modifiables)
+        const applyPricing = () => {
+            form.field_prix_unitaire = applyMargin(form.field_prix_d_achat, pricing.marge_interne);
+            form.field_prix_de_vente_externe = applyMargin(form.field_prix_d_achat, pricing.marge_externe);
+        };
 
         const isEdit = computed(() => {
             return props.stock && props.stock.nid;
@@ -254,14 +283,14 @@ export default {
                 isValid = false;
             }
 
-            // Prix > 0
-            // if (
-            //     !form.field_prix_d_achat ||
-            //     Number(form.field_prix_d_achat) <= 0
-            // ) {
-            //     errors.field_prix_d_achat = true;
-            //     isValid = false;
-            // }
+            // Prix d'achat > 0
+            if (
+                !form.field_prix_d_achat ||
+                Number(form.field_prix_d_achat) <= 0
+            ) {
+                errors.field_prix_d_achat = true;
+                isValid = false;
+            }
 
             // Quantité > 0
             if (
@@ -303,8 +332,6 @@ export default {
                     delete payload.nid; // sécurité
                 }
 
-                payload.field_prix_d_achat = payload.field_prix_unitaire;
-
                 loader.value = true
                 await stockStore.createStock(payload)
                 if (stockStore.error) {
@@ -336,6 +363,7 @@ export default {
             form.field_fournisseur = "";
             form.field_prix_d_achat = "";
             form.field_prix_unitaire = "";
+            form.field_prix_de_vente_externe = "";
             form.field_date = "";
             form.field_peremption = "";
         }
@@ -424,6 +452,7 @@ export default {
                 form.field_fournisseur = stock.field_fournisseur?.nid || "";
                 form.field_prix_d_achat = stock.field_prix_d_achat;
                 form.field_prix_unitaire = stock.field_prix_unitaire;
+                form.field_prix_de_vente_externe = stock.field_prix_de_vente_externe ?? "";
                 form.field_date = stock.field_date;
                 form.field_peremption = stock.field_peremption;
             },
@@ -459,6 +488,8 @@ export default {
             selectArticle,
             isEdit,
             selectedArticle,
+            pricing,
+            applyPricing,
         };
     }
 }

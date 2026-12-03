@@ -51,6 +51,13 @@
                         <option value="0">Non publiés</option>
                     </select>
                 </div>
+                <button type="button" @click="toggleLowStockFilter"
+                    class="px-4 py-2.5 rounded-lg border text-sm font-medium whitespace-nowrap transition-colors"
+                    :class="lowStockOnly
+                        ? 'bg-orange-100 border-orange-300 text-orange-800'
+                        : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'">
+                    {{ lowStockOnly ? 'Voir tous les produits' : 'Afficher les stocks bas' }}
+                </button>
             </div>
             <p class="text-sm text-gray-500 mt-3">
                 {{ articleStore.articles.total }} produit{{ articleStore.articles.total > 1 ? 's' : '' }} au total
@@ -70,6 +77,8 @@
                             <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Prix unitaire</th>
                             <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Prix de vente</th>
+                            <th class="hidden px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Catégorie</th>
                             <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Type pack</th>
@@ -83,7 +92,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-200">
                         <tr v-if="!loader && !articleStore.articles.rows.length">
-                            <td colspan="8" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="9" class="px-6 py-12 text-center text-gray-500">
                                 Aucun produit trouvé.
                             </td>
                         </tr>
@@ -109,10 +118,20 @@
                                     {{ article.field_quantite_stock ?? 0 }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap">
-                                {{ formatPrice(article.field_prix_unitaire) }}
+                            <td class="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">
+                                {{ formatPrice(article.field_prix_d_achat) }}
                             </td>
-                            <td class="px-6 py-4 text-sm text-gray-600">
+                            <td class="px-6 py-4 text-sm whitespace-nowrap">
+                                <div class="font-medium text-gray-900">
+                                    <span class="text-xs text-gray-400 font-normal">Interne :</span>
+                                    {{ formatPrice(article.field_prix_unitaire) }}
+                                </div>
+                                <div class="text-gray-600">
+                                    <span class="text-xs text-gray-400">Externe :</span>
+                                    {{ formatPrice(article.field_prix_de_vente_externe) }}
+                                </div>
+                            </td>
+                            <td class="hidden px-6 py-4 text-sm text-gray-600">
                                 {{ getTaxonomyLabel(article.field_categorie, articleStore.categories.rows) }}
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-600">
@@ -183,16 +202,19 @@ import { debounce } from 'lodash';
 import { toast } from 'vue-sonner';
 import { useArticleStore } from '../stores/index.js';
 import PageLoader from '../components/PageLoader.vue';
+import { useRoute } from 'vue-router';
 
 export default {
     name: 'Articles',
     components: { PageLoader },
     setup() {
+        const route = useRoute();
         const articleStore = useArticleStore();
         const loader = ref(false);
         const searchKeyword = ref('');
         const selectedCategory = ref('');
         const statusFilter = ref('1');
+        const lowStockOnly = ref(route.query.lowStock === '1');
         const currentPage = ref(1);
         const togglingId = ref(null);
         const perPage = 15;
@@ -203,6 +225,8 @@ export default {
                 'title',
                 'status',
                 'field_prix_unitaire',
+                'field_prix_de_vente_externe',
+                'field_prix_d_achat',
                 'field_quantite_stock',
                 'field_nombre_par_unite',
                 'field_categorie',
@@ -210,7 +234,12 @@ export default {
                 'field_image',
             ],
             sort: { val: 'title', op: 'asc' },
-            filters: { status: { val: 1, op: '=' }},
+            filters: {
+                status: { val: 1, op: '=' },
+                ...(lowStockOnly.value
+                    ? { field_quantite_stock: { val: [1, 10], op: 'BETWEEN' } }
+                    : {}),
+            },
             values: {
                 field_categorie: ['tid', 'name', 'title'],
                 field_type_pack: ['tid', 'name', 'title'],
@@ -337,6 +366,20 @@ export default {
             await fetchArticles();
         };
 
+        const toggleLowStockFilter = async () => {
+            lowStockOnly.value = !lowStockOnly.value;
+            currentPage.value = 1;
+            queryOptions.value.pager = 0;
+
+            if (lowStockOnly.value) {
+                updateFilter('field_quantite_stock', [1, 10], 'BETWEEN');
+            } else {
+                delete queryOptions.value.filters.field_quantite_stock;
+            }
+
+            await fetchArticles();
+        };
+
         const goToPage = (page) => {
             if (page >= 1 && page <= totalPages.value) {
                 currentPage.value = page;
@@ -407,6 +450,7 @@ export default {
             searchKeyword,
             selectedCategory,
             statusFilter,
+            lowStockOnly,
             currentPage,
             totalPages,
             visiblePages,
@@ -414,6 +458,7 @@ export default {
             handleSearch,
             handleCategoryFilter,
             handleStatusFilter,
+            toggleLowStockFilter,
             goToPage,
             nextPage,
             previousPage,

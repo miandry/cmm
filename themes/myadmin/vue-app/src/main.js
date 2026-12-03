@@ -37,6 +37,7 @@ import FactureList from "./pages/FactureList.vue";
 import FactureDetails from "./pages/FactureDetails.vue";
 import ConsultationList from "./pages/ConsultationList.vue";
 import InvoiceHeaderSettings from "./pages/InvoiceHeaderSettings.vue";
+import StockPricingSettings from "./pages/StockPricingSettings.vue";
 import Parametres from "./pages/Parametres.vue";
 import MenuSettings from "./pages/MenuSettings.vue";
 import DashboardSettings from "./pages/DashboardSettings.vue";
@@ -279,6 +280,12 @@ const routes = [
     path: "/parametres/facture",
     name: "invoice-header-settings",
     component: InvoiceHeaderSettings,
+    meta: { roles: ["gerant", "administrator", "admin"] },
+  },
+  {
+    path: "/parametres/prix",
+    name: "stock-pricing-settings",
+    component: StockPricingSettings,
     meta: { roles: ["gerant", "administrator", "admin"] },
   },
   {
